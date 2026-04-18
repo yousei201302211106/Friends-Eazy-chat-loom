@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Discord風チャット</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #36393f;
+  color: white;
+}
+
+/* 全体 */
+#app {
+  display: flex;
+  height: 100vh;
+}
+
+/* サイドバー */
+#sidebar {
+  width: 80px;
+  background: #202225;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0;
+}
+
+.server {
+  width: 50px;
+  height: 50px;
+  background: #5865f2;
+  border-radius: 50%;
+  margin: 10px 0;
+}
+
+/* チャットエリア */
+#chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+#messages {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.message {
+  margin: 10px 0;
+}
+
+.name {
+  font-weight: bold;
+  color: #5865f2;
+}
+
+.time {
+  font-size: 10px;
+  color: gray;
+}
+
+/* 入力欄 */
+#inputArea {
+  display: flex;
+  padding: 10px;
+  background: #40444b;
+}
+
+input {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 5px;
+}
+
+button {
+  margin-left: 5px;
+  padding: 10px;
+  background: #5865f2;
+  border: none;
+  color: white;
+}
+</style>
+</head>
+
+<body>
+<div id="app">
+
+  <!-- サイドバー -->
+  <div id="sidebar">
+    <div class="server"></div>
+    <div class="server"></div>
+  </div>
+
+  <!-- チャット -->
+  <div id="chat">
+    <div id="messages"></div>
+
+    <div id="inputArea">
+      <input id="msg" placeholder="メッセージ送信">
+      <button onclick="send()">送信</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "ここに",
+  authDomain: "ここに",
+  databaseURL: "ここに",
+  projectId: "ここに"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+// 名前（最初だけ入力）
+let username = localStorage.getItem("name");
+if (!username) {
+  username = prompt("名前入力");
+  localStorage.setItem("name", username);
+}
+
+// メッセージ送信
+function send() {
+  const text = document.getElementById("msg").value;
+  if (!text) return;
+
+  db.ref("chat").push({
+    name: username,
+    text: text,
+    time: new Date().toLocaleTimeString()
+  });
+
+  document.getElementById("msg").value = "";
+}
+
+// リアルタイム表示
+db.ref("chat").on("child_added", snapshot => {
+  const data = snapshot.val();
+
+  const div = document.createElement("div");
+  div.className = "message";
+  div.innerHTML = `
+    <span class="name">${data.name}</span>
+    <span class="time">${data.time}</span><br>
+    ${data.text}
+  `;
+
+  document.getElementById("messages").appendChild(div);
+
+  // 自動スクロール
+  div.scrollIntoView();
+});
+</script>
+
+</body>
+</html>
